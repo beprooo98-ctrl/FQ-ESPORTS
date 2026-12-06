@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FQ ESPORTS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07101f;color:white;font-family:Arial,sans-serif}
+header{padding:25px 8%;background:#0b1c35;border-bottom:1px solid #174b83}
+.logo{font-size:30px;font-weight:900;color:#42a5ff;letter-spacing:2px}
+nav{margin-top:15px}
+nav a{color:#c6ddf7;text-decoration:none;margin-right:20px}
+.hero{text-align:center;padding:75px 20px;background:linear-gradient(135deg,#102d55,#07101f)}
+.hero h1{font-size:55px;margin:0;color:#55adff}
+.hero p{color:#b7cce5;font-size:18px}
+section{max-width:1000px;margin:45px auto;padding:0 20px}
+h2{color:#55adff;font-size:28px}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.card{background:#10213a;border:1px solid #204c78;border-radius:14px;padding:24px}
+.card h3{font-size:22px}
+.card a{color:#55adff;text-decoration:none}
+table{width:100%;border-collapse:collapse;background:#10213a}
+th,td{padding:14px;text-align:left;border-bottom:1px solid #24415f}
+th{color:#65b5ff}
+input,select{width:100%;padding:12px;margin:7px 0 15px;background:#0b1a2e;color:white;border:1px solid #31577c;border-radius:7px}
+button{background:#1685ed;color:white;border:0;padding:12px 20px;border-radius:7px;font-weight:bold;cursor:pointer}
+#admin{display:none}
+.small,.status{color:#9bb2cc}
+footer{text-align:center;padding:30px;color:#819ab5}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">FQ ESPORTS</div>
+<nav>
+<a href="#players">Zawodnicy</a>
+<a href="#results">Wyniki</a>
+<a href="#admin">Admin</a>
+</nav>
+</header>
+
+<div class="hero">
+<h1>FQ ESPORTS</h1>
+<p>WE PLAY TO WIN.</p>
+</div>
+
+<section id="players">
+<h2>NASI ZAWODNICY</h2>
+<div class="players">
+<div class="card">
+<h3>xmas Scadi ʕᵒᴥᵒʔ</h3>
+<p>Fortnite Player</p>
+<a target="_blank" href="https://fortnitetracker.com/fortnite/profile/epic/xmas%20Scadi%20%CA%95%E1%B5%92%E1%B4%A5%E1%B5%92%CA%94/epic-events/overview?id=2648fe0a-9f51-46ed-8961-a095c23b1872&platform=all">Zobacz statystyki →</a>
+</div>
+<div class="card">
+<h3>xmas mikus ʕᵒᴥᵒʔ</h3>
+<p>Fortnite Player</p>
+<a target="_blank" href="https://fortnitetracker.com/fortnite/profile/epic/xmas%20mikus%20%CA%95%E1%B5%92%E1%B4%A5%E1%B5%92%CA%94/epic-events/overview?id=eda6041c-12f6-4924-b4b6-71323483ac2f&platform=all">Zobacz statystyki →</a>
+</div>
+</div>
+</section>
+
+<section id="results">
+<h2>WYNIKI TURNIEJÓW</h2>
+<p id="loadStatus" class="status">Ładowanie wyników...</p>
+<table>
+<thead><tr><th>Zawodnik</th><th>Turniej</th><th>Miejsce</th><th>Punkty</th></tr></thead>
+<tbody id="resultsBody"></tbody>
+</table>
+</section>
+
+<section id="admin">
+<h2>PANEL ADMINISTRATORA</h2>
+<div class="card">
+<div id="loginBox">
+<p>Zaloguj się, aby dodawać wyniki.</p>
+<label>Email</label>
+<input id="email" type="email" placeholder="Twój email">
+<label>Hasło</label>
+<input id="password" type="password" placeholder="Hasło">
+<button onclick="login()">Zaloguj</button>
+</div>
+<div id="adminBox" style="display:none">
+<p>Jesteś zalogowany.</p>
+<label>Zawodnik</label>
+<select id="player">
+<option value="xmas Scadi ʕᵒᴥᵒʔ">xmas Scadi ʕᵒᴥᵒʔ</option>
+<option value="xmas mikus ʕᵒᴥᵒʔ">xmas mikus ʕᵒᴥᵒʔ</option>
+</select>
+<label>Nazwa turnieju</label>
+<input id="tournament" placeholder="Np. Solo Cash Cup">
+<label>Miejsce</label>
+<input id="placement" placeholder="Np. TOP 1000">
+<label>Punkty</label>
+<input id="points" type="number" min="0" placeholder="Np. 290">
+<button onclick="addResult()">Dodaj wynik</button>
+<button onclick="logout()" style="background:#53677e">Wyloguj</button>
+</div>
+<p class="status" id="adminStatus"></p>
+</div>
+</section>
+
+<footer>FQ ESPORTS © 2026</footer>
+
+<script>
+const SUPABASE_URL = "https://pwaajcbkcgacqgoiowmu.supabase.co";
+const SUPABASE_KEY = "sb_publishable_81lkbCFkUm7NXEjIHKHg4Q_K88wxCjv";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function loadResults(){
+ const status=document.getElementById("loadStatus");
+ const body=document.getElementById("resultsBody");
+ const {data,error}=await db.from("tournaments")
+  .select("player,tournament_name,placement,points")
+  .order("id",{ascending:false});
+ if(error){status.textContent="Nie udało się pobrać wyników. Sprawdź uprawnienia tabeli.";return;}
+ body.innerHTML="";
+ status.textContent=data.length?"":"Nie dodano jeszcze wyników.";
+ data.forEach(item=>{
+  const tr=document.createElement("tr");
+  [item.player,item.tournament_name,item.placement,item.points].forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value??"";
+   tr.appendChild(td);
+  });
+  body.appendChild(tr);
+ });
+}
+
+async function login(){
+ const email=document.getElementById("email").value;
+ const password=document.getElementById("password").value;
+ const status=document.getElementById("adminStatus");
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){status.textContent="Błąd logowania: "+error.message;return;}
+ showAdmin(true);
+ status.textContent="Zalogowano!";
+}
+
+async function addResult(){
+ const player=document.getElementById("player").value;
+ const tournament=document.getElementById("tournament").value.trim();
+ const placement=document.getElementById("placement").value.trim();
+ const points=document.getElementById("points").value;
+ const status=document.getElementById("adminStatus");
+ if(!tournament||!placement||points===""){status.textContent="Uzupełnij wszystkie pola.";return;}
+ if(!Number.isInteger(Number(points))||Number(points)<0){status.textContent="Podaj prawidłowe punkty.";return;}
+ const {error}=await db.from("tournaments").insert({
+  player,tournament_name:tournament,placement,points:Number(points)
+ });
+ if(error){status.textContent="Błąd dodawania: "+error.message;return;}
+ status.textContent="Wynik dodany!";
+ document.getElementById("tournament").value="";
+ document.getElementById("placement").value="";
+ document.getElementById("points").value="";
+ loadResults();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ showAdmin(false);
+}
+
+function showAdmin(isLoggedIn){
+ document.getElementById("loginBox").style.display=isLoggedIn?"none":"block";
+ document.getElementById("adminBox").style.display=isLoggedIn?"block":"none";
+}
+
+db.auth.onAuthStateChange((event,session)=>showAdmin(!!session));
+loadResults();
+</script>
+</body>
+</html>

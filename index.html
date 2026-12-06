@@ -193,5 +193,19 @@ async function updatePassword(){
 db.auth.onAuthStateChange((event,session)=>showAdmin(!!session));
 loadResults();
 </script>
+  <div id="resetBox" style="display:none;">
+  <h2>Ustaw nowe hasło</h2>
+  <input id="newPassword" type="password" placeholder="Nowe hasło">
+  <button onclick="updatePassword()">Zmień hasło</button>
+</div>
+
+<script>
+const hash = window.location.hash;
+if(hash.includes("type=recovery")){
+ document.getElementById("resetBox").style.display="block";
+ document.getElementById("loginBox").style.display="none";
+ document.getElementById("adminBox").style.display="none";
+}
+</script>
 </body>
 </html>

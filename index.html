@@ -180,7 +180,16 @@ function showAdmin(isLoggedIn){
  document.getElementById("loginBox").style.display=isLoggedIn?"none":"block";
  document.getElementById("adminBox").style.display=isLoggedIn?"block":"none";
 }
-
+async function updatePassword(){
+ const password = document.getElementById("newPassword").value;
+ const {error} = await db.auth.updateUser({password});
+ if(error){
+  alert(error.message);
+ }else{
+  alert("Hasło zostało zmienione!");
+  window.location.href = "/";
+ }
+}
 db.auth.onAuthStateChange((event,session)=>showAdmin(!!session));
 loadResults();
 </script>

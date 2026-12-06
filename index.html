@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -12,21 +11,10 @@
 body{margin:0;background:#07101f;color:white;font-family:Arial,sans-serif}
 header{padding:25px 8%;background:#0b1c35;border-bottom:1px solid #174b83}
 .logo{font-size:30px;font-weight:900;color:#42a5ff;letter-spacing:2px}
-nav{
-  margin-top:15px;
-  position:relative;
-  z-index:9999;
-}
-nav a{
-  color:#c6ddf7;
-  text-decoration:none;
-  margin-right:20px;
-  display:inline-block;
-  position:relative;
-  z-index:10000;
-  cursor:pointer;
+nav{margin-top:15px;position:relative;z-index:2}
+nav a{color:#c6ddf7;text-decoration:none;margin-right:20px;display:inline-block}
 .hero{text-align:center;padding:75px 20px;background:linear-gradient(135deg,#102d55,#07101f)}
-.hero h1{font-size:55px;margin:0;color:#55adff}
+.hero h1{font-size:clamp(36px,7vw,55px);margin:0;color:#55adff}
 .hero p{color:#b7cce5;font-size:18px}
 section{max-width:1000px;margin:45px auto;padding:0 20px}
 h2{color:#55adff;font-size:28px}
@@ -38,9 +26,10 @@ table{width:100%;border-collapse:collapse;background:#10213a}
 th,td{padding:14px;text-align:left;border-bottom:1px solid #24415f}
 th{color:#65b5ff}
 input,select{width:100%;padding:12px;margin:7px 0 15px;background:#0b1a2e;color:white;border:1px solid #31577c;border-radius:7px}
-button{background:#1685ed;color:white;border:0;padding:12px 20px;border-radius:7px;font-weight:bold;cursor:pointer}
-#admin{display:block}
-.small,.status{color:#9bb2cc}
+button{background:#1685ed;color:white;border:0;padding:12px 20px;border-radius:7px;font-weight:bold;cursor:pointer;margin:4px 0}
+.status{color:#9bb2cc}
+#admin{display:none}
+#resetBox{display:none}
 footer{text-align:center;padding:30px;color:#819ab5}
 </style>
 </head>
@@ -65,12 +54,12 @@ footer{text-align:center;padding:30px;color:#819ab5}
 <div class="card">
 <h3>xmas Scadi ʕᵒᴥᵒʔ</h3>
 <p>Fortnite Player</p>
-<a target="_blank" href="https://fortnitetracker.com/fortnite/profile/epic/xmas%20Scadi%20%CA%95%E1%B5%92%E1%B4%A5%E1%B5%92%CA%94/epic-events/overview?id=2648fe0a-9f51-46ed-8961-a095c23b1872&platform=all">Zobacz statystyki →</a>
+<a target="_blank" rel="noopener" href="https://fortnitetracker.com/fortnite/profile/epic/xmas%20Scadi%20%CA%95%E1%B5%92%E1%B4%A5%E1%B5%92%CA%94/epic-events/overview?id=2648fe0a-9f51-46ed-8961-a095c23b1872&platform=all">Zobacz statystyki →</a>
 </div>
 <div class="card">
 <h3>xmas mikus ʕᵒᴥᵒʔ</h3>
 <p>Fortnite Player</p>
-<a target="_blank" href="https://fortnitetracker.com/fortnite/profile/epic/xmas%20mikus%20%CA%95%E1%B5%92%E1%B4%A5%E1%B5%92%CA%94/epic-events/overview?id=eda6041c-12f6-4924-b4b6-71323483ac2f&platform=all">Zobacz statystyki →</a>
+<a target="_blank" rel="noopener" href="https://fortnitetracker.com/fortnite/profile/epic/xmas%20mikus%20%CA%95%E1%B5%92%E1%B4%A5%E1%B5%92%CA%94/epic-events/overview?id=eda6041c-12f6-4924-b4b6-71323483ac2f&platform=all">Zobacz statystyki →</a>
 </div>
 </div>
 </section>
@@ -78,10 +67,12 @@ footer{text-align:center;padding:30px;color:#819ab5}
 <section id="results">
 <h2>WYNIKI TURNIEJÓW</h2>
 <p id="loadStatus" class="status">Ładowanie wyników...</p>
+<div style="overflow-x:auto">
 <table>
 <thead><tr><th>Zawodnik</th><th>Turniej</th><th>Miejsce</th><th>Punkty</th></tr></thead>
 <tbody id="resultsBody"></tbody>
 </table>
+</div>
 </section>
 
 <section id="admin">
@@ -94,7 +85,15 @@ footer{text-align:center;padding:30px;color:#819ab5}
 <label>Hasło</label>
 <input id="password" type="password" placeholder="Hasło">
 <button onclick="login()">Zaloguj</button>
+<p id="forgot"><a href="#" onclick="sendRecovery();return false;">Nie pamiętasz hasła?</a></p>
 </div>
+
+<div id="resetBox">
+<h3>Ustaw nowe hasło</h3>
+<input id="newPassword" type="password" minlength="8" placeholder="Nowe hasło (min. 8 znaków)">
+<button onclick="updatePassword()">Zmień hasło</button>
+</div>
+
 <div id="adminBox" style="display:none">
 <p>Jesteś zalogowany.</p>
 <label>Zawodnik</label>
@@ -122,53 +121,87 @@ const SUPABASE_URL = "https://pwaajcbkcgacqgoiowmu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_81lkbCFkUm7NXEjIHKHg4Q_K88wxCjv";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+const $ = id => document.getElementById(id);
+const redirectUrl = "https://beprooo98-ctrl.github.io/FQ-ESPORTS/";
+
+function showAdmin(isLoggedIn){
+ $("admin").style.display = isLoggedIn ? "block" : "none";
+ $("loginBox").style.display = isLoggedIn ? "none" : "block";
+ $("adminBox").style.display = isLoggedIn ? "block" : "none";
+}
+
 async function loadResults(){
- const status=document.getElementById("loadStatus");
- const body=document.getElementById("resultsBody");
- const {data,error}=await db.from("tournaments")
-  .select("player,tournament_name,placement,points")
-  .order("id",{ascending:false});
- if(error){status.textContent="Nie udało się pobrać wyników. Sprawdź uprawnienia tabeli.";return;}
- body.innerHTML="";
- status.textContent=data.length?"":"Nie dodano jeszcze wyników.";
+ const {data,error} = await db.from("tournaments")
+ .select("player,tournament_name,placement,points")
+ .order("id",{ascending:false});
+ if(error){
+  $("loadStatus").textContent="Nie udało się pobrać wyników. Sprawdź uprawnienia tabeli.";
+  return;
+ }
+ $("resultsBody").replaceChildren();
+ $("loadStatus").textContent=data.length ? "" : "Nie dodano jeszcze wyników.";
  data.forEach(item=>{
   const tr=document.createElement("tr");
   [item.player,item.tournament_name,item.placement,item.points].forEach(value=>{
    const td=document.createElement("td");
-   td.textContent=value??"";
+   td.textContent=value ?? "";
    tr.appendChild(td);
   });
-  body.appendChild(tr);
+  $("resultsBody").appendChild(tr);
  });
 }
 
 async function login(){
- const email=document.getElementById("email").value;
- const password=document.getElementById("password").value;
- const status=document.getElementById("adminStatus");
- const {error}=await db.auth.signInWithPassword({email,password});
- if(error){status.textContent="Błąd logowania: "+error.message;return;}
- showAdmin(true);
- status.textContent="Zalogowano!";
+ const {error}=await db.auth.signInWithPassword({
+  email:$("email").value.trim(),
+  password:$("password").value
+ });
+ $("adminStatus").textContent=error ? "Błąd logowania: "+error.message : "Zalogowano!";
+}
+
+async function sendRecovery(){
+ const email=$("email").value.trim();
+ if(!email){$("adminStatus").textContent="Najpierw wpisz swój email.";return;}
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:redirectUrl});
+ $("adminStatus").textContent=error ? "Błąd wysyłania: "+error.message : "Wysłaliśmy link. Sprawdź pocztę.";
+}
+
+async function updatePassword(){
+ const password=$("newPassword").value;
+ if(password.length<8){$("adminStatus").textContent="Hasło musi mieć co najmniej 8 znaków.";return;}
+ const {error}=await db.auth.updateUser({password});
+ $("adminStatus").textContent=error ? "Błąd zmiany hasła: "+error.message : "Hasło zostało zmienione. Możesz się zalogować.";
+ if(!error){
+  $("newPassword").value="";
+  $("resetBox").style.display="none";
+  $("loginBox").style.display="block";
+ }
 }
 
 async function addResult(){
- const player=document.getElementById("player").value;
- const tournament=document.getElementById("tournament").value.trim();
- const placement=document.getElementById("placement").value.trim();
- const points=document.getElementById("points").value;
- const status=document.getElementById("adminStatus");
- if(!tournament||!placement||points===""){status.textContent="Uzupełnij wszystkie pola.";return;}
- if(!Number.isInteger(Number(points))||Number(points)<0){status.textContent="Podaj prawidłowe punkty.";return;}
+ const points=$("points").value;
+ const tournament=$("tournament").value.trim();
+ const placement=$("placement").value.trim();
+ if(!tournament || !placement || points===""){
+  $("adminStatus").textContent="Uzupełnij wszystkie pola.";
+  return;
+ }
+ if(!Number.isInteger(Number(points)) || Number(points)<0){
+  $("adminStatus").textContent="Podaj prawidłowe punkty.";
+  return;
+ }
  const {error}=await db.from("tournaments").insert({
-  player,tournament_name:tournament,placement,points:Number(points)
+  player:$("player").value,
+  tournament_name:tournament,
+  placement:placement,
+  points:Number(points)
  });
- if(error){status.textContent="Błąd dodawania: "+error.message;return;}
- status.textContent="Wynik dodany!";
- document.getElementById("tournament").value="";
- document.getElementById("placement").value="";
- document.getElementById("points").value="";
- loadResults();
+ if(error){$("adminStatus").textContent="Błąd dodawania: "+error.message;return;}
+ $("adminStatus").textContent="Wynik dodany!";
+ $("tournament").value="";
+ $("placement").value="";
+ $("points").value="";
+ await loadResults();
 }
 
 async function logout(){
@@ -176,36 +209,39 @@ async function logout(){
  showAdmin(false);
 }
 
-function showAdmin(isLoggedIn){
- document.getElementById("loginBox").style.display=isLoggedIn?"none":"block";
- document.getElementById("adminBox").style.display=isLoggedIn?"block":"none";
-}
-async function updatePassword(){
- const password = document.getElementById("newPassword").value;
- const {error} = await db.auth.updateUser({password});
- if(error){
-  alert(error.message);
+async function start(){
+ const params=new URLSearchParams(window.location.hash.slice(1));
+ if(params.get("type")==="recovery"){
+  const {data,error}=await db.auth.getSession();
+  if(error || !data.session){
+   $("adminStatus").textContent="Link resetowania jest nieprawidłowy lub wygasł. Wyślij nowy link.";
+   showAdmin(false);
+   return;
+  }
+  $("admin").style.display="block";
+  $("loginBox").style.display="none";
+  $("adminBox").style.display="none";
+  $("resetBox").style.display="block";
  }else{
-  alert("Hasło zostało zmienione!");
-  window.location.href = "/";
+  const {data}=await db.auth.getSession();
+  showAdmin(!!data.session);
  }
 }
-db.auth.onAuthStateChange((event,session)=>showAdmin(!!session));
-loadResults();
-</script>
-  <div id="resetBox" style="display:none;">
-  <h2>Ustaw nowe hasło</h2>
-  <input id="newPassword" type="password" placeholder="Nowe hasło">
-  <button onclick="updatePassword()">Zmień hasło</button>
-</div>
 
-<script>
-const hash = window.location.hash;
-if(hash.includes("type=recovery")){
- document.getElementById("resetBox").style.display="block";
- document.getElementById("loginBox").style.display="none";
- document.getElementById("adminBox").style.display="none";
-}
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  $("admin").style.display="block";
+  $("loginBox").style.display="none";
+  $("adminBox").style.display="none";
+  $("resetBox").style.display="block";
+ }else if(event==="SIGNED_IN" || event==="SIGNED_OUT"){
+  showAdmin(!!session);
+ }
+});
+
+loadResults();
+start();
 </script>
 </body>
 </html>
+
